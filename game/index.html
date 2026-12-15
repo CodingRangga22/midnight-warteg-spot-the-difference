@@ -9,31 +9,30 @@
 <body>
 <main id="app">
   <header id="hud">
+    <div class="hud-left">
     <div class="brand">
       <div class="brand-name">MIDNIGHT WARTEG</div>
-      <div class="brand-sub">spot what changed in the steam</div>
+      <div class="brand-sub"><span id="sceneLabel">Scene 1 / 8</span> - <span id="sceneName">Midnight Counter</span></div>
     </div>
-    <div class="hud-stat scene-stat">
-      <span class="hud-label" id="sceneLabel">SCENE 1 / 6</span>
-      <span class="hud-value small" id="sceneName">Midnight Counter</span>
+      <div class="hud-stat score-stat">
+        <span class="score-big" id="score">0</span>
+        <span class="score-label">SCORE <span id="streak">x0</span></span>
+      </div>
     </div>
     <div class="hud-stat left-stat">
       <span class="hud-big" id="leftCount">8</span>
       <span class="hud-label">DIFFERENCES LEFT</span>
     </div>
-    <div class="hud-stat score-stat">
-      <span class="hud-label">SCORE - STREAK</span>
-      <span class="hud-value"><span id="score">0</span> <span class="streak-part" id="streak">x0</span></span>
-    </div>
+    <div class="hud-right">
     <div class="hud-stat timer-stat">
-      <span class="hud-label">TIME</span>
       <span class="hud-value" id="timer">3:00</span>
       <div class="timer-bar"><div id="timerFill"></div></div>
     </div>
     <div class="hud-buttons">
       <button id="hintBtn" type="button">Hint (3)</button>
-      <button id="lensBtn" type="button">Magnifier</button>
       <button id="restartBtn" type="button">Restart</button>
+      <button id="lensBtn" type="button" title="Magnifier (M)">Lens</button>
+    </div>
     </div>
   </header>
 
@@ -59,7 +58,7 @@
 <div id="caption">
   <div id="captionFound">Found so far: nothing yet.</div>
   <div>Compare the two pictures and click every change. Wrong click costs 5 seconds, a hint costs 10. Keys: arrows + Enter to pick, H hint, M magnifier, P pause, R restart.</div>
-  <div>Scenes: Midnight Counter - Steam Kitchen - Coffee Corner - Fried Snack Cart - Menu and Cashier - Dawn Takeaway.</div>
+  <div>Scenes: Midnight Counter - Steam Kitchen - Coffee Corner - Fried Snack Cart - Menu and Cashier - Dawn Takeaway - Satay Grill Corner - Rainy Window.</div>
 </div>
 <script type="module" src="src/game.js"></script>
 </body>
