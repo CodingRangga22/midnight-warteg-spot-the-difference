@@ -22,7 +22,7 @@ const painters = {
   lamp(it) {
     const shade = it.color || "#f4b63f";
     return `<line x1="0" y1="-190" x2="0" y2="-34" stroke="#2b2118" stroke-width="6"/>
-      <circle cx="0" cy="18" r="58" fill="rgba(255,214,106,.28)"/>
+      <circle cx="0" cy="18" r="86" fill="rgba(255,214,106,.20)"/><circle cx="0" cy="18" r="58" fill="rgba(255,214,106,.28)"/>
       <path d="M -52 8 L -22 -38 L 22 -38 L 52 8 Q 0 24 -52 8 Z" fill="${shade}" stroke="#7a5216" stroke-width="4"/>
       <circle cx="0" cy="16" r="17" fill="#fff3b0" stroke="#d9a441" stroke-width="4"/>`;
   },
@@ -309,11 +309,32 @@ const painters = {
   },
 };
 
+const WALL_TYPES = new Set(["lamp", "clock", "windowMoon", "menu", "poster", "sign", "fan", "banana"]);
+
+// Deterministic per-object jitter: same in both pictures, so objects sit
+// like real shelf clutter instead of a neat grid, without moving any
+// difference. Wall anchors stay put.
+function jitter(it) {
+  if (WALL_TYPES.has(it.type)) return { dx: 0, dy: 0, rot: 0, k: 1 };
+  let h = 0;
+  for (const ch of String(it.id || it.type)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return {
+    dx: (h % 21) - 10,
+    dy: ((h >> 3) % 13) - 6,
+    rot: ((h >> 5) % 5) - 2,
+    k: 1 + (((h >> 7) % 9) - 4) / 100,
+  };
+}
+
 export function drawItem(it) {
   const painter = painters[it.type];
   if (!painter) return "";
   const flip = it.flip ? -1 : 1;
-  return `<g transform="translate(${it.x} ${it.y}) scale(${flip * (it.s || 1)} ${it.s || 1})">${painter(it)}</g>`;
+  const j = jitter(it);
+  const s = (it.s || 1) * j.k;
+  const shadow = WALL_TYPES.has(it.type) ? "" :
+    `<ellipse cx="${it.x + j.dx}" cy="${it.y + j.dy + 52 * s}" rx="${56 * s}" ry="${10 * s}" fill="rgba(0,0,0,.28)"/>`;
+  return `${shadow}<g transform="translate(${it.x + j.dx} ${it.y + j.dy}) rotate(${j.rot}) scale(${flip * s} ${s})">${painter(it)}</g>`;
 }
 
 export function drawBackground(scene) {
@@ -329,22 +350,62 @@ export function drawBackground(scene) {
     }
   }
   const shelfRows = (scene.shelves || []).map((y) =>
-    `<rect x="24" y="${y}" width="592" height="16" rx="6" fill="${p.wood}"/>
-     <rect x="24" y="${y + 16}" width="592" height="8" fill="rgba(0,0,0,.25)"/>`).join("");
+    `<rect x="24" y="${y + 18}" width="592" height="26" fill="rgba(0,0,0,.22)"/>
+     <rect x="24" y="${y}" width="592" height="16" rx="6" fill="${p.wood}"/>
+     <rect x="24" y="${y}" width="592" height="5" rx="2" fill="rgba(255,230,170,.35)"/>
+     <path d="M 70 ${y + 16} l 26 30 l -26 0 Z M 544 ${y + 16} l 26 30 l -26 0 Z" fill="rgba(0,0,0,.4)"/>`).join("");
+  // String lights sagging across the top wall: warm bulbs, same both sides.
+  let bulbs = "";
+  for (let i = 0; i <= 10; i++) {
+    const x = 30 + i * 58, sag = Math.sin(i / 10 * Math.PI) * 26;
+    bulbs += `<circle cx="${x}" cy="${44 + sag}" r="7" fill="#ffd76a" opacity=".9"/>
+      <circle cx="${x}" cy="${44 + sag}" r="15" fill="rgba(255,214,106,.18)"/>`;
+  }
+  // Counter front paneling and floor planks running to a vanishing point.
+  let slats = "";
+  for (let x = 24; x < 640; x += 64) {
+    slats += `<rect x="${x}" y="438" width="44" height="110" rx="8" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="5"/>
+      <rect x="${x}" y="438" width="44" height="110" rx="8" fill="none" stroke="rgba(255,230,170,.1)" stroke-width="2"/>`;
+  }
+  let planks = "";
+  for (let i = -4; i <= 4; i++) {
+    planks += `<line x1="${320 + i * 46}" y1="426" x2="${320 + i * 118}" y2="560" stroke="rgba(0,0,0,.16)" stroke-width="4"/>`;
+  }
   return `
+    <defs>
+      <linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${p.wall}"/>
+        <stop offset=".72" stop-color="${p.wall}"/>
+        <stop offset="1" stop-color="rgba(0,0,0,.55)"/>
+      </linearGradient>
+      <radialGradient id="vig" cx=".5" cy=".42" r=".85">
+        <stop offset=".62" stop-color="rgba(0,0,0,0)"/>
+        <stop offset="1" stop-color="rgba(0,0,0,.38)"/>
+      </radialGradient>
+      <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="rgba(255,214,106,.30)"/>
+        <stop offset="1" stop-color="rgba(255,214,106,0)"/>
+      </radialGradient>
+    </defs>
     <rect width="640" height="560" fill="${p.wall}"/>
+    <rect width="640" height="392" fill="url(#wallg)" opacity=".55"/>
     ${tiles}${dots}
+    <rect x="18" y="34" width="604" height="340" rx="18" fill="none" stroke="rgba(255,240,200,.10)" stroke-width="6"/>
+    <path d="M 30 38 Q 320 96 610 38" fill="none" stroke="rgba(20,12,6,.65)" stroke-width="4"/>
+    ${bulbs}
+    <ellipse cx="320" cy="150" rx="300" ry="190" fill="url(#glow)"/>
     <rect x="0" y="0" width="640" height="26" fill="${p.trim}"/>
+    <rect x="0" y="26" width="640" height="7" fill="rgba(0,0,0,.35)"/>
     ${shelfRows}
     <rect x="0" y="392" width="640" height="34" fill="${p.counterTop}"/>
+    <rect x="0" y="392" width="640" height="8" fill="rgba(255,255,255,.35)"/>
+    <rect x="0" y="418" width="640" height="10" fill="rgba(0,0,0,.3)"/>
     <rect x="0" y="426" width="640" height="134" fill="${p.counter}"/>
-    <rect x="0" y="452" width="640" height="6" fill="rgba(255,255,255,.12)"/>
-    <rect x="0" y="500" width="640" height="4" fill="rgba(0,0,0,.14)"/>
-    <rect x="0" y="536" width="640" height="4" fill="rgba(0,0,0,.14)"/>
-    <g opacity=".55">
-      <rect x="150" y="478" width="340" height="62" rx="14" fill="#7a3b2e"/>
-      <rect x="166" y="490" width="308" height="38" rx="10" fill="none" stroke="#d9a441" stroke-width="4"/>
-      <path d="M 210 490 L 240 528 M 290 490 L 320 528 M 370 490 L 400 528" stroke="rgba(255,220,150,.5)" stroke-width="5"/>
+    ${planks}${slats}
+    <g opacity=".6">
+      <path d="M 132 560 L 196 472 L 444 472 L 508 560 Z" fill="#7a3b2e"/>
+      <path d="M 164 560 L 216 488 L 424 488 L 476 560 Z" fill="none" stroke="#d9a441" stroke-width="4"/>
+      <path d="M 248 488 L 272 560 M 320 488 L 320 560 M 392 488 L 368 560" stroke="rgba(255,220,150,.45)" stroke-width="5"/>
     </g>
-    <rect x="0" y="392" width="640" height="8" fill="rgba(255,255,255,.35)"/>`;
+    <rect width="640" height="560" fill="url(#vig)"/>`;
 }

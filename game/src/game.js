@@ -72,7 +72,7 @@ function panelSvg(changed) {
       <line class="wrong-x" x1="${x + 22}" y1="${y - 22}" x2="${x - 22}" y2="${y + 22}"/></g>`;
   }
   const curPanel = state.cursor.panel === "b";
-  if (changed === curPanel && state.playing && !state.finished) {
+  if (changed === curPanel && state.playing && !state.finished && !state.frozen) {
     extra += `<circle class="cursor-ring" cx="${state.cursor.x}" cy="${state.cursor.y}" r="34"/>
       <line x1="${state.cursor.x - 46}" y1="${state.cursor.y}" x2="${state.cursor.x - 38}" y2="${state.cursor.y}" stroke="#fff" stroke-width="4"/>
       <line x1="${state.cursor.x + 38}" y1="${state.cursor.y}" x2="${state.cursor.x + 46}" y2="${state.cursor.y}" stroke="#fff" stroke-width="4"/>`;
@@ -95,7 +95,7 @@ function render() {
   els.streak.textContent = `x${state.streak}`;
   els.timer.textContent = fmt(state.seconds);
   els.timerFill.style.width = `${Math.max(0, state.seconds / SCENE_SECONDS * 100)}%`;
-  els.sceneLabel.textContent = `SCENE ${state.scene + 1} / ${SCENES.length}`;
+  els.sceneLabel.textContent = `Scene ${state.scene + 1} / ${SCENES.length}`;
   els.sceneName.textContent = sc.name;
   els.tagB.textContent = `SPOT ${sc.diffs.length} CHANGES`;
   els.hint.textContent = `Hint (${state.hints})`;
